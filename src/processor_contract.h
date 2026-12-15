@@ -5,7 +5,25 @@
 
 namespace ac8throttle {
 
-inline constexpr std::uintptr_t kInputProcessorRva = 0x4d2c040;
+struct InputProcessorBuild {
+    std::uint32_t timestamp;
+    std::uint32_t imageSize;
+    std::uintptr_t processorRva;
+};
+
+inline constexpr InputProcessorBuild kVerifiedBuilds[]{
+    {0x6ad2d0a7, 0x215a2000, 0x4d2c040},
+    {0x6af3d2ba, 0x215f4000, 0x4d2e420}, // Steam build 26581806
+    {0x6b0fa083, 0x217a4000, 0x4d29700},
+};
+
+constexpr std::uintptr_t input_processor_rva(std::uint32_t timestamp, std::uint32_t imageSize) {
+    for (const auto& build : kVerifiedBuilds) {
+        if (build.timestamp == timestamp && build.imageSize == imageSize) return build.processorRva;
+    }
+    return 0;
+}
+
 inline constexpr std::uintptr_t kPostHookOffset = 0x10;
 inline constexpr std::uintptr_t kRawPacketOffset = 0x2268;
 inline constexpr std::uintptr_t kInputStateOffset = 0x22a0;

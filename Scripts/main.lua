@@ -1,4 +1,4 @@
--- AC8ThrottleControl 0.1.0
+-- AC8ThrottleControl 0.1.1
 -- Standalone loader, player-address bridge, and independent UMG throttle HUD.
 local TAG = '[AC8ThrottleControl] '
 local source = debug.getinfo(1, 'S').source
@@ -360,4 +360,4 @@ if type(LoopAsync) == 'function' and type(ExecuteInGameThread) == 'function' the
         return false
     end)
 end
-pcall(print, TAG .. '0.1.0 loader ready; see AC8ThrottleControl.log\n')
+pcall(print, TAG .. '0.1.1 loader ready; see AC8ThrottleControl.log\n')

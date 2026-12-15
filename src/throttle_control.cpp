@@ -1,4 +1,4 @@
-// AC8ThrottleControl 0.1.0
+// AC8ThrottleControl 0.1.1
 //
 // Standalone percentage/toggle throttle controller. A guarded post-prologue
 // hook owns only raw axes 3/4 and remains downstream of KoreanAIR-AC8-ModPack's entry
@@ -36,8 +36,6 @@ extern "C" void* ac8_throttle_mid_continue = nullptr;
 
 namespace {
 
-constexpr DWORD kVerifiedTimeDateStamp = 0x6ad2d0a7;
-constexpr DWORD kVerifiedSizeOfImage = 0x215a2000;
 constexpr std::size_t kMaximumSaveBytes = 16 * 1024 * 1024;
 
 struct Config {
@@ -273,17 +271,18 @@ bool offline_launch() {
            command_line_has_token(L"-eac-nop-loaded");
 }
 
-bool verified_game_build() {
+std::uintptr_t verified_input_processor_rva() {
     auto* base = reinterpret_cast<unsigned char*>(GetModuleHandleW(nullptr));
-    if (!base) return false;
+    if (!base) return 0;
     __try {
         const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
-        if (dos->e_magic != IMAGE_DOS_SIGNATURE) return false;
+        if (dos->e_magic != IMAGE_DOS_SIGNATURE) return 0;
         const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
-        return nt->Signature == IMAGE_NT_SIGNATURE &&
-               nt->FileHeader.TimeDateStamp == kVerifiedTimeDateStamp &&
-               nt->OptionalHeader.SizeOfImage == kVerifiedSizeOfImage;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+        if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.Magic != IMAGE_NT_OPTIONAL_HDR64_MAGIC) {
+            return 0;
+        }
+        return ac8throttle::input_processor_rva(nt->FileHeader.TimeDateStamp, nt->OptionalHeader.SizeOfImage);
+    } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
 }
 
 bool foreground_is_game() {
@@ -446,11 +445,12 @@ bool load_game_bindings(std::array<int, ac8throttle::keys::binding_count>& bindi
     return direction_found;
 }
 
-bool install_processor_hook() {
+bool install_processor_hook(std::uintptr_t processorRva) {
     if (hook_ready) return true;
     if (hook_unavailable) return false;
     auto* base = reinterpret_cast<unsigned char*>(GetModuleHandleW(nullptr));
-    auto* target = base ? base + ac8throttle::kInputProcessorRva + ac8throttle::kPostHookOffset : nullptr;
+    const auto hookRva = processorRva + ac8throttle::kPostHookOffset;
+    auto* target = base ? base + hookRva : nullptr;
     bool prefix_matches = false;
     __try {
         prefix_matches = target &&
@@ -501,8 +501,7 @@ bool install_processor_hook() {
     processor_trampoline = trampoline;
     hook_ready = true;
     log_line("post-prologue throttle hook ready at RVA %llX; axes 3/4 only",
-             static_cast<unsigned long long>(ac8throttle::kInputProcessorRva +
-                                             ac8throttle::kPostHookOffset));
+             static_cast<unsigned long long>(hookRva));
     return true;
 }
 
@@ -653,7 +652,7 @@ extern "C" __declspec(dllexport) int ac8_throttle_start(lua_State*) {
     if (!initialize_paths()) return 0;
     reset_file(log_path);
     reset_file(player_path, "0\n");
-    log_line("AC8ThrottleControl 0.1.0 starting (standalone post-prologue controller)");
+    log_line("AC8ThrottleControl 0.1.1 starting (standalone post-prologue controller)");
     if (!is_ace_combat_process()) { log_line("disabled: host executable is not AceCombat8.exe"); return 0; }
     load_config();
     if (!config.enabled) { log_line("disabled by config.ini"); return 0; }
@@ -661,9 +660,9 @@ extern "C" __declspec(dllexport) int ac8_throttle_start(lua_State*) {
         log_line("disabled: no explicit offline launch marker (-eac-nop-loaded or EOS_USE_ANTICHEATCLIENTNULL=1)");
         return 0;
     }
-    if (!verified_game_build()) {
-        log_line("disabled: AceCombat8.exe build guard mismatch (expected timestamp=%08lX image=%08lX)",
-                 kVerifiedTimeDateStamp, kVerifiedSizeOfImage);
+    const auto processorRva = verified_input_processor_rva();
+    if (!processorRva) {
+        log_line("disabled: AceCombat8.exe build guard mismatch (unsupported PE build)");
         return 0;
     }
     HMODULE pinned{};
@@ -676,7 +675,7 @@ extern "C" __declspec(dllexport) int ac8_throttle_start(lua_State*) {
         log_line("disabled: HUD status channel unavailable (win32=%lu)", GetLastError());
         return 0;
     }
-    if (!install_processor_hook()) {
+    if (!install_processor_hook(processorRva)) {
         publish_status(false, config.control.mode,
                        0.0f, false, false);
         return 0;

@@ -5,6 +5,13 @@
 
 int main() {
     using namespace ac8throttle;
+    static_assert(input_processor_rva(0x6ad2d0a7, 0x215a2000) + kPostHookOffset == 0x4d2c050);
+    static_assert(input_processor_rva(0x6af3d2ba, 0x215f4000) + kPostHookOffset == 0x4d2e430);
+    static_assert(input_processor_rva(0x6b0fa083, 0x217a4000) + kPostHookOffset == 0x4d29710);
+    static_assert(input_processor_rva(0x6b0fa083, 0x215f4000) == 0);
+    static_assert(input_processor_rva(0x6ad2d0a7, 0x215f4000) == 0);
+    static_assert(input_processor_rva(0x6af3d2ba, 0x215a2000) == 0);
+    static_assert(input_processor_rva(0, 0) == 0);
     constexpr std::uintptr_t player = 0x10000000;
     assert(player_contract(player, player + kInputStateOffset,
                            player + kRawPacketOffset, player + kSettingsOffset));

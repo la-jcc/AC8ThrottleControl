@@ -1,7 +1,7 @@
 ; AC8ThrottleControl post-prologue bridge.
 ; The game's first 16 bytes have already made a native stack frame. Replay the
 ; next four complete instructions, preserve every volatile value, call the
-; filter, then resume at RVA 0x4D2C05F.
+; filter, then resume at the verified continuation.
 
 option casemap:none
 
