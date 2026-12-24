@@ -14,7 +14,8 @@ struct InputProcessorBuild {
 inline constexpr InputProcessorBuild kVerifiedBuilds[]{
     {0x6ad2d0a7, 0x215a2000, 0x4d2c040},
     {0x6af3d2ba, 0x215f4000, 0x4d2e420}, // Steam build 26581806
-    {0x6b0fa083, 0x217a4000, 0x4d29700},
+    {0x6b0fa083, 0x217a4000, 0x4d29700}, // Steam build 27079173
+    {0x6b25f8f8, 0x2047f000, 0x4d29700}, // Steam build 27524536
 };
 
 constexpr std::uintptr_t input_processor_rva(std::uint32_t timestamp, std::uint32_t imageSize) {

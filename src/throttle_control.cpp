@@ -1,4 +1,4 @@
-// AC8ThrottleControl 0.1.1
+// AC8ThrottleControl 0.1.2
 //
 // Standalone percentage/toggle throttle controller. A guarded post-prologue
 // hook owns only raw axes 3/4 and remains downstream of KoreanAIR-AC8-ModPack's entry
@@ -652,7 +652,7 @@ extern "C" __declspec(dllexport) int ac8_throttle_start(lua_State*) {
     if (!initialize_paths()) return 0;
     reset_file(log_path);
     reset_file(player_path, "0\n");
-    log_line("AC8ThrottleControl 0.1.1 starting (standalone post-prologue controller)");
+    log_line("AC8ThrottleControl 0.1.2 starting (standalone post-prologue controller)");
     if (!is_ace_combat_process()) { log_line("disabled: host executable is not AceCombat8.exe"); return 0; }
     load_config();
     if (!config.enabled) { log_line("disabled by config.ini"); return 0; }
